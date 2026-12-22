@@ -366,14 +366,18 @@ Gym:{c:['#170c2b','#432277','#7a49c9','#c993ff'],o:['#2b1263','#8d55f5','#f3a9e8
 Morning:{c:['#4c6687','#8499b0','#ffc592','#ff8436'],o:['#ff6a21','#ffd693','#86aeea'],at:[112,208],r:46,cloud:0,ho:268,f:[225,335]},
 Night:{c:['#171440','#592672','#dd4560','#ffa03f'],o:['#40156e','#ff4438','#ffb765'],at:[306,212],r:44,cloud:0,ho:268,f:[225,335]}};
 const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255),flat=k=>{const q=SKY[k];return[...q.c.flatMap(hex),...q.o.flatMap(hex),q.at[0],q.at[1]+SAT,q.r,q.cloud,q.ho+SAT,q.f[0]+SAT,q.f[1]+SAT]};
-const cvs=$('#sky'),glc=document.createElement('canvas'),gl=glc.getContext('webgl',{preserveDrawingBuffer:true}),c2=cvs.getContext('2d'),SAT=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat-px'))||(()=>{const e=document.createElement('div');e.style.cssText='position:fixed;height:env(safe-area-inset-top,0px);width:0';document.body.append(e);const h=e.offsetHeight;e.remove();return h})(),SH=780+SAT;document.documentElement.style.setProperty('--sat',SAT+'px');
+const cvs=$('#sky'),glc=document.createElement('canvas'),gl=glc.getContext('webgl',{preserveDrawingBuffer:true}),c2=cvs.getContext('2d'),SHB=780;let SAT=0,SH=SHB;
 const dp0=$('#deep'),dpx=dp0.getContext('2d');{const g=document.createElement('canvas');g.width=g.height=256;const x=g.getContext('2d'),m=x.createImageData(256,256);for(let i=0;i<m.data.length;i+=4){const v=Math.random();m.data[i]=m.data[i+1]=m.data[i+2]=v>.5?255:0;m.data[i+3]=Math.abs(v-.5)*62}x.putImageData(m,0,0);$('#grain').style.backgroundImage=`url(${g.toDataURL()})`}
+const probe=document.createElement('div');probe.style.cssText='position:fixed;top:0;left:0;width:0;visibility:hidden;height:env(safe-area-inset-top,0px)';document.body.append(probe);
+const notch=()=>{let h=probe.offsetHeight;const alone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+ if(!h&&alone&&/iPhone/.test(navigator.userAgent)&&innerHeight>innerWidth&&screen.height>=812&&innerHeight>=screen.height-1)h=screen.height>=852?59:47;
+ if(h===SAT&&document.documentElement.style.getPropertyValue('--sat'))return;SAT=h;SH=SHB+h;document.documentElement.style.setProperty('--sat',h+'px');now=null};
 const near=()=>{const d=base.getFullYear()*372+base.getMonth()*31+base.getDate(),f=n=>(Math.sin(d*n)*999%1+1)%1;return[f(1.7)*20+Math.random()*1.6,f(2.9)*20+Math.random()*1.6,f(4.3)*6.28+Math.random()*2.4,f(5.1)*.4+Math.random()*.6]};
 let lampNow=0,now=null,sd=near(),sdT=sd.slice(),U={};
 const reroll=()=>{sdT=[sd[0]+1+Math.random()*2,sd[1]+Math.random()*2-1,sd[2]+1+Math.random()*3,Math.random()];if(calm.matches){sd=sdT;paintSky()}};
 if(gl){const sh=(t,q)=>{const x=gl.createShader(t);gl.shaderSource(x,q);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(x));return x},P=gl.createProgram();
 gl.attachShader(P,sh(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform vec3 c[4],o[3];uniform vec4 sd;uniform vec3 orb;uniform vec4 m;uniform vec2 sz;uniform float s,t,orbOn,lamp;
+gl.attachShader(P,sh(gl.FRAGMENT_SHADER,`precision highp float;uniform vec3 c[4],o[3];uniform vec4 sd;uniform vec3 orb;uniform vec4 m;uniform vec2 sz;uniform float s,t,orbOn,lamp,sat;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
@@ -383,7 +387,7 @@ vec2 g=vec2(sz.x*(.25+.5*sd.w),m.y);vec2 dv=p-g;float below=max(dv.y,0.);dv.y=be
 vec3 k=mix(c[3],c[2],smoothstep(.02,.34,d));k=mix(k,c[1],smoothstep(.28,.68,d));k=mix(k,c[0],smoothstep(.62,1.05,d));
 k=mix(k,c[0]*.62,smoothstep(.95,2.1,d)*step(.5,below));
 float cl=smoothstep(.47,.7,fb(p/vec2(105.,42.)+sd.xy*1.7+vec2(t*.05,0.)))*smoothstep(20.,120.,p.y)*(1.-smoothstep(250.,430.,p.y));k=mix(k,mix(vec3(1.,.99,.96),c[1],.18),cl*.82*m.x);
-vec2 lp=p-vec2(sz.x*.07,${(415+SAT).toFixed(1)});float ll=length(lp);k=1.-(1.-k*(1.-lamp*.32*exp(-ll/120.)))*(1.-vec3(1.,.42,.08)*lamp*.72*exp(-pow(ll/135.,1.2)));k=mix(k,vec3(1.,.88,.62),lamp*.7*exp(-pow(ll/40.,2.)));
+vec2 lp=p-vec2(sz.x*.07,415.+sat);float ll=length(lp);k=1.-(1.-k*(1.-lamp*.32*exp(-ll/120.)))*(1.-vec3(1.,.42,.08)*lamp*.72*exp(-pow(ll/135.,1.2)));k=mix(k,vec3(1.,.88,.62),lamp*.7*exp(-pow(ll/40.,2.)));
 if(orbOn>1.5)k*=.62;float on=min(orbOn,1.);vec2 e=(p-orb.xy)/orb.z;float l=length(e),an=atan(e.y,e.x)+sd.z;
 vec3 halo=mix(o[0],o[2],.5+.5*sin(an));halo=mix(halo,o[1],.35+.35*sin(an*2.+1.));
 k=mix(k,halo,on*(orbOn>1.5?.3:.6)*exp(-2.6*max(l-.96,0.)));
@@ -393,7 +397,7 @@ k=mix(k,in1,on*(1.-smoothstep(.8,1.08,l)));
 if(orbOn>1.5){float f=smoothstep(m.z,m.w,p.y+(a-.5)*22.);k=mix(k,vec3(.106,.11,.125),f);}
 gl_FragColor=vec4(k,1.);}`));
 gl.linkProgram(P);gl.useProgram(P);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.linkProgram(P);gl.useProgram(P);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-for(const k of['c','o','sd','orb','m','sz','s','t','orbOn','lamp'])U[k]=gl.getUniformLocation(P,k)}
+for(const k of['c','o','sd','orb','m','sz','s','t','orbOn','lamp','sat'])U[k]=gl.getUniformLocation(P,k)}
 const RAMP=' .,:;~=+*oxO#%@';
 // the ASCII pictures. Each style turns the same sky into characters its own way
 const ASTY={classic:[4.8,8],land:[6,10],waves:[6,10],rain:[7.2,12],dots:[4,4]},BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
@@ -429,7 +433,7 @@ const paintSky=()=>{const W=$('#app').clientWidth,tg=flat(pill),asc=LOOK==='asci
  const n=now,dp=Math.min(2,devicePixelRatio||1),q=asc?1/CW:Math.min(1.5,dp);
  if(!gl){const g=c2.createLinearGradient(0,0,0,300);cvs.width=W;cvs.height=SH;SKY[pill].c.forEach((c,i)=>g.addColorStop(i/3*.8,c));g.addColorStop(1,'#1b1c20');c2.fillStyle=g;return c2.fillRect(0,0,W,SH)}
  const w=Math.round(W*q),full=$('#app').offsetHeight,h=asc?Math.max(Math.round(SH/CW),Math.round(full*.1)):Math.round(SH*q);if(glc.width!==w||glc.height!==h){glc.width=w;glc.height=h;gl.viewport(0,0,w,h)}
- gl.uniform3fv(U.c,n.slice(0,12));gl.uniform3fv(U.o,n.slice(12,21));gl.uniform3f(U.orb,n[21]*W/430,n[22],n[23]*(asc&&pill!=='Gym'?1.35:1));gl.uniform4f(U.m,n[24],n[25],n[26],n[27]);gl.uniform4fv(U.sd,sd);gl.uniform2f(U.sz,W,asc?h/q:SH);gl.uniform1f(U.s,q);gl.uniform1f(U.t,calm.matches?0:performance.now()/1000);gl.uniform1f(U.orbOn,asc?2:1);lampNow+=((pill==='Gym'&&WARM&&!asc?1:0)-lampNow)*(calm.matches?1:.12);gl.uniform1f(U.lamp,lampNow*(calm.matches?1:.94+.06*Math.sin(performance.now()/700)));
+ gl.uniform3fv(U.c,n.slice(0,12));gl.uniform3fv(U.o,n.slice(12,21));gl.uniform3f(U.orb,n[21]*W/430,n[22],n[23]*(asc&&pill!=='Gym'?1.35:1));gl.uniform4f(U.m,n[24],n[25],n[26],n[27]);gl.uniform4fv(U.sd,sd);gl.uniform1f(U.sat,SAT);gl.uniform2f(U.sz,W,asc?h/q:SH);gl.uniform1f(U.s,q);gl.uniform1f(U.t,calm.matches?0:performance.now()/1000);gl.uniform1f(U.orbOn,asc?2:1);lampNow+=((pill==='Gym'&&WARM&&!asc?1:0)-lampNow)*(calm.matches?1:.12);gl.uniform1f(U.lamp,lampNow*(calm.matches?1:.94+.06*Math.sin(performance.now()/700)));
  gl.drawArrays(gl.TRIANGLES,0,3);
  if(asc){const px=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);if(cvs.width!==Math.round(W*dp)||cvs.height!==SH*dp){cvs.width=Math.round(W*dp);cvs.height=SH*dp}
   c2.setTransform(dp,0,0,dp,0,0);c2.clearRect(0,0,W,SH);c2.translate(0,SAT);c2.textBaseline='top';drawAscii(px,w,h,W,CW,CH,calm.matches?0:performance.now()/1000);c2.setTransform(1,0,0,1,0,0)}
@@ -447,5 +451,5 @@ let beat=0;const tick=()=>{beat++;if(document.hidden||calm.matches)return;if(LOO
 // the date strip always rests on seven whole days
 {const st=$('#strip');let id;const wd=()=>(st.clientWidth-24)/7;st.addEventListener('scroll',()=>{clearTimeout(id);id=setTimeout(()=>{const x=Math.round(st.scrollLeft/wd())*wd();if(Math.abs(x-st.scrollLeft)>1)st.scrollTo({left:x,behavior:'smooth'})},140)});const pin=()=>{const b=st.querySelector('.on');if(b)st.scrollLeft=Math.max(0,b.offsetLeft-st.offsetLeft+b.offsetWidth-st.clientWidth+12)};requestAnimationFrame(pin);let w0=st.clientWidth;new ResizeObserver(()=>{if(st.clientWidth!==w0){w0=st.clientWidth;pin()}}).observe(st);document.fonts&&document.fonts.ready.then(pin)}
 
-draw();setLook();$('#strip').scrollLeft=9999;startCloud();navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+draw();setLook();$('#strip').scrollLeft=9999;notch();for(const t of[0,60,250,800,2000,5000])setTimeout(notch,t);for(const e of['resize','load','pageshow','orientationchange'])addEventListener(e,()=>{notch();setTimeout(notch,300)});if(window.ResizeObserver)new ResizeObserver(notch).observe(probe);startCloud();navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }</script></body></html>
